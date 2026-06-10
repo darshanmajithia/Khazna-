@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Center Capex Feasibility Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+--bg:#F5F5F7;--surface:#FFFFFF;--border:#E5E5EA;--border-light:#F2F2F7;
+--t1:#1D1D1F;--t2:#6E6E73;--t3:#AEAEB2;
+--blue:#0071E3;--blue-s:#EBF3FE;--green:#30D158;--green-s:#EAFAF0;
+--red:#FF3B30;--red-s:#FFF0EF;--orange:#FF9F0A;--orange-s:#FFF8EC;
+--purple:#BF5AF2;--purple-s:#F7EEFE;--teal:#32ADE6;--teal-s:#EBF7FD;
+--accent:#32ADE6;--accent2:#0071E3;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Figtree',sans-serif;background:var(--bg);color:var(--t1);font-size:13px}
+.app{display:flex;min-height:100vh}
+/* sidebar */
+.sidebar{width:220px;position:fixed;height:100vh;background:rgba(255,255,255,0.92);backdrop-filter:blur(24px);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:20}
+.logo{display:flex;align-items:center;gap:10px;padding:18px 18px 16px}
+.logo-ic{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--teal),var(--blue));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+.logo-tx b{font-size:14px;font-weight:700;display:block;line-height:1.1}
+.logo-tx span{font-size:10.5px;color:var(--t2)}
+.nav{padding:6px 10px;overflow-y:auto;flex:1}
+.nav-sec{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--t3);font-weight:700;padding:12px 10px 5px}
+.nav-i{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--t2);font-weight:500;font-size:12.5px;margin-bottom:1px}
+.nav-i:hover{background:var(--border-light)}
+.nav-i.active{background:var(--blue-s);color:var(--blue)}
+.nav-i svg{width:16px;height:16px;stroke-width:2}
+.side-ft{border-top:1px solid var(--border);padding:12px 14px;display:flex;align-items:center;gap:9px}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--blue));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px}
+.side-ft b{font-size:11.5px;display:block}.side-ft span{font-size:10px;color:var(--t2)}
+/* main */
+.main{margin-left:220px;flex:1}
+.topbar{height:60px;position:sticky;top:0;background:rgba(255,255,255,0.92);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 26px;z-index:15}
+.topbar h1{font-size:17px;font-weight:700}.topbar .sub{font-size:12px;color:var(--t2)}
+.tabs{display:flex;gap:4px;align-items:center}
+.tab{padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:600;color:var(--t2);cursor:pointer}
+.tab.active{background:var(--blue-s);color:var(--blue)}
+.exp{background:var(--blue);color:#fff;border:none;padding:8px 15px;border-radius:9px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;margin-left:8px}
+.content{padding:22px 26px}
+.page{display:none}.page.active{display:block;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* grids */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.g31{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px}
+.g13{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:12px}
+/* cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px}
+.card:hover{box-shadow:0 6px 20px rgba(0,0,0,0.07)}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px}
+.kpi:hover{box-shadow:0 6px 20px rgba(0,0,0,0.07)}
+.kpi-ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:10px}
+.kpi-ic svg{width:18px;height:18px;stroke-width:2.2}
+.kpi-l{font-size:10.5px;text-transform:uppercase;letter-spacing:0.07em;color:var(--t3);font-weight:600}
+.kpi-v{font-size:23px;font-weight:700;letter-spacing:-0.5px;margin:3px 0 7px}
+.pill{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:20px}
+.pos{background:var(--green-s);color:#1A9E42}.neg{background:var(--red-s);color:#CC2F26}.warn{background:var(--orange-s);color:#C07500}.neu{background:var(--blue-s);color:var(--blue)}
+.kpi-ft{font-size:10.5px;color:var(--t3)}
+.card-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.card-h h3{font-size:13.5px;font-weight:700}.card-h .s{font-size:11px;color:var(--t2)}
+.chart-wrap{position:relative;height:230px}
+.chart-wrap.tall{height:280px}
+.legend{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap}
+.lg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t2);font-weight:500}
+.lg .dot{width:9px;height:9px;border-radius:3px}
+/* alerts */
+.alert{display:flex;gap:11px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px}
+.alert .ci{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.alert .ci svg{width:15px;height:15px;color:#fff;stroke-width:2.4}
+.alert b{font-size:13px;font-weight:600;display:block}.alert p{font-size:11.5px;color:var(--t2);margin-top:2px}
+/* drill cards */
+.drill{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;position:relative}
+.drill:hover{box-shadow:0 6px 20px rgba(0,0,0,0.07)}
+.drill:hover .arr{transform:translateX(4px)}
+.drill .di{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:12px}
+.drill .di svg{width:22px;height:22px;stroke-width:2.1}
+.drill h4{font-size:14px;font-weight:700;margin-bottom:4px}
+.drill p{font-size:11.5px;color:var(--t2);line-height:1.45;min-height:34px}
+.drill .ministat{display:flex;gap:16px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border-light)}
+.drill .ministat div span{font-size:9.5px;text-transform:uppercase;color:var(--t3);font-weight:600;display:block}
+.drill .ministat div b{font-size:14px;font-weight:700}
+.arr{position:absolute;right:16px;bottom:16px;color:var(--t3);font-size:16px;transition:transform .2s}
+/* breadcrumb */
+.bc{font-size:12px;color:var(--t2);margin-bottom:14px}
+.bc a{color:var(--blue);cursor:pointer;text-decoration:none}
+/* waterfall */
+.wf{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.wf .wl{width:130px;font-size:11.5px;color:var(--t2)}
+.wf .wt{flex:1;height:20px;background:var(--border-light);border-radius:5px;position:relative;overflow:hidden}
+.wf .wfill{height:100%;border-radius:5px;display:flex;align-items:center;padding-left:7px}
+.wf .wfill span{font-size:10.5px;font-weight:700;color:#fff}
+.wf .wv{width:66px;text-align:right;font-size:11.5px;font-weight:700}
+/* progress */
+.pr{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+.pr .pl{width:150px;font-size:11.5px;color:var(--t1);font-weight:500}
+.pr .pt{flex:1;height:7px;background:var(--border-light);border-radius:5px;overflow:hidden}
+.pr .pf{height:100%;border-radius:5px}
+.pr .pv{width:52px;text-align:right;font-size:11.5px;font-weight:700}
+/* table */
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--t3);font-weight:700;text-align:right;padding:9px 10px;border-bottom:1px solid var(--border-light)}
+th:first-child{text-align:left}
+td{font-size:12px;padding:9px 10px;border-bottom:1px solid var(--border-light);text-align:right}
+td:first-child{text-align:left;font-weight:500}
+tr:hover td{background:var(--bg)}
+.tp{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:20px}
+/* mini strip */
+.mstrip{display:flex;border-top:1px solid var(--border-light);margin-top:14px;padding-top:12px}
+.mstrip div{flex:1;text-align:center}
+.mstrip span{font-size:10px;text-transform:uppercase;color:var(--t3);font-weight:600;display:block}
+.mstrip b{font-size:18px;font-weight:700}
+/* insight */
+.insight{border-radius:10px;padding:13px 15px;margin-bottom:12px}
+.insight.blue{background:var(--blue-s)}.insight.orange{background:var(--orange-s)}.insight.green{background:var(--green-s)}.insight.teal{background:var(--teal-s)}
+.insight b{font-size:12.5px;font-weight:700;display:block;margin-bottom:3px}
+.insight p{font-size:12px;color:var(--t2);line-height:1.5}
+.note{font-size:11px;color:var(--t3);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo"><div class="logo-ic">DC</div><div class="logo-tx"><b>Capex Feasibility</b><span>Data Center Build</span></div></div>
+  <nav class="nav">
+    <div class="nav-sec">Main</div>
+    <div class="nav-i active" onclick="showPage('overview',this)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Overview</div>
+    <div class="nav-i" onclick="showPage('capacity',this)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>Capacity &amp; Utilisation</div>
+    <div class="nav-i" onclick="showPage('capex',this)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>Capex &amp; Cost Control</div>
+    <div class="nav-sec">Analytics</div>
+    <div class="nav-i" onclick="showPage('returns',this)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg>Feasibility &amp; Returns</div>
+    <div class="nav-i" onclick="showPage('pnl',this)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 9h16 M9 4v16"/></svg>P&amp;L Analysis</div>
+    <div class="nav-i" onclick="showPage('cash',this)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6"/></svg>Cash Flow</div>
+    <div class="nav-i" onclick="showPage('returnscap',this)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Capital Returns</div>
+    <div class="nav-sec">Reports</div>
+    <div class="nav-i" onclick="showPage('ifrs',this)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6"/></svg>IFRS Treatment</div>
+  </nav>
+  <div class="side-ft"><div class="avatar">DM</div><div><b>CA Darshan Majithia</b><span>Financial Modeller</span></div></div>
+</aside>
+<main class="main">
+  <div class="topbar">
+    <div><h1 id="pt">Overview</h1><div class="sub" id="ps">Wholesale data center build, 40 MW IT load</div></div>
+    <div style="display:flex;align-items:center">
+      <div class="tabs"><div class="tab">BUILD</div><div class="tab active">FEASIBILITY</div><div class="tab">OPS</div></div>
+      <button class="exp">Export</button>
+    </div>
+  </div>
+  <div class="content">
+
+  <!-- OVERVIEW -->
+  <div class="page active" id="overview">
+    <div class="g4">
+      <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,var(--teal),var(--blue))"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg></div><div class="kpi-l">Project Capex (EAC)</div><div class="kpi-v">AED 1,217M</div><span class="pill pos">▲ 31M under budget</span> <span class="kpi-ft">vs 1,248M</span></div>
+      <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#30D158,#25A244)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg></div><div class="kpi-l">Unlevered IRR</div><div class="kpi-v">22.1%</div><span class="pill pos">▲ above 11% WACC</span> <span class="kpi-ft">hurdle</span></div>
+      <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#0071E3,#0056B3)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H6"/></svg></div><div class="kpi-l">Project NPV</div><div class="kpi-v">AED 1,332M</div><span class="pill pos">▲ positive</span> <span class="kpi-ft">at 11% WACC</span></div>
+      <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#FF9F0A,#FF8000)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="kpi-l">Simple Payback</div><div class="kpi-v">7 yrs</div><span class="pill neu">incl. 2 yr build</span> <span class="kpi-ft">undiscounted</span></div>
+    </div>
+    <div class="g3">
+      <div class="alert"><div class="ci" style="background:var(--orange)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div><div><b>Power infrastructure overrun</b><p>EAC AED 345M vs 330M budget. Substation and UPS commitments tracking 15M over.</p></div></div>
+      <div class="alert"><div class="ci" style="background:var(--green)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div><div><b>Contingency held</b><p>AED 38M of 88M contingency uncommitted, funding the net favourable variance.</p></div></div>
+      <div class="alert"><div class="ci" style="background:var(--blue)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></div><div><b>Lease-up sensitivity</b><p>IRR most sensitive to year 1 to 3 lease-up pace and the capacity charge per MW.</p></div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="card-h"><h3>Capex vs Free Cash Flow Profile</h3><span class="s">AED M by year</span></div><div class="legend"><div class="lg"><span class="dot" style="background:var(--red)"></span>Capex outflow</div><div class="lg"><span class="dot" style="background:var(--teal)"></span>Operating FCF</div></div><div class="chart-wrap"><canvas id="ov1"></canvas></div></div>
+      <div class="card"><div class="card-h"><h3>Capacity Lease-up Ramp</h3><span class="s">MW leased</span></div><div class="legend"><div class="lg"><span class="dot" style="background:var(--blue)"></span>Leased MW</div><div class="lg"><span class="dot" style="background:var(--t3)"></span>Available MW</div></div><div class="chart-wrap"><canvas id="ov2"></canvas></div></div>
+    </div>
+    <div class="g4">
+      <div class="drill" onclick="showPage('capacity',document.querySelectorAll('.nav-i')[1])"><div class="di" style="background:linear-gradient(135deg,var(--teal),var(--blue))"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></div><h4>Capacity</h4><p>Lease-up ramp, utilisation and PUE efficiency.</p><div class="ministat"><div><span>Stabilised</span><b>38 MW</b></div><div><span>PUE</span><b>1.35</b></div></div><div class="arr">→</div></div>
+      <div class="drill" onclick="showPage('capex',document.querySelectorAll('.nav-i')[2])"><div class="di" style="background:linear-gradient(135deg,#FF6B35,#FF3B30)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18"/></svg></div><h4>Cost Control</h4><p>Budget, committed, EAC and variance by package.</p><div class="ministat"><div><span>EAC</span><b>1,217M</b></div><div><span>Complete</span><b>70%</b></div></div><div class="arr">→</div></div>
+      <div class="drill" onclick="showPage('returns',document.querySelectorAll('.nav-i')[3])"><div class="di" style="background:linear-gradient(135deg,#30D158,#25A244)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg></div><h4>Returns</h4><p>IRR, NPV and sensitivity to charge and WACC.</p><div class="ministat"><div><span>IRR</span><b>22.1%</b></div><div><span>NPV</span><b>1.33B</b></div></div><div class="arr">→</div></div>
+      <div class="drill" onclick="showPage('ifrs',document.querySelectorAll('.nav-i')[7])"><div class="di" style="background:linear-gradient(135deg,#BF5AF2,#9A3FD0)"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></div><h4>IFRS</h4><p>IAS 23, IFRS 16 and 15 treatment for the build.</p><div class="ministat"><div><span>Capitalised</span><b>IAS 23</b></div><div><span>Leases</span><b>IFRS 16</b></div></div><div class="arr">→</div></div>
+    </div>
+  </div>
+
+  <!-- CAPACITY -->
+  <div class="page" id="capacity">
+    <div class="bc"><a onclick="showPage('overview',document.querySelectorAll('.nav-i')[0])">Overview</a> › Capacity &amp; Utilisation</div>
+    <div class="g4">
+      <div class="kpi"><div class="kpi-l">IT Load Capacity</div><div class="kpi-v">40 MW</div><span class="pill neu">designed</span></div>
+      <div class="kpi"><div class="kpi-l">Stabilised Leased</div><div class="kpi-v">38 MW</div><span class="pill pos">95% take-up</span></div>
+      <div class="kpi"><div class="kpi-l">PUE</div><div class="kpi-v">1.35</div><span class="pill pos">▼ efficient</span></div>
+      <div class="kpi"><div class="kpi-l">Charge / MW (stab.)</div><div class="kpi-v">AED 12.5M</div><span class="pill neu">escalated 3%/yr</span></div>
+    </div>
+    <div class="g31">
+      <div class="card"><div class="card-h"><h3>Lease-up and Utilisation Ramp</h3><span class="s">operations year 1 to 10</span></div><div class="legend"><div class="lg"><span class="dot" style="background:var(--blue)"></span>Leased MW</div><div class="lg"><span class="dot" style="background:var(--teal)"></span>Utilisation %</div></div><div class="chart-wrap tall"><canvas id="cap1"></canvas></div></div>
+      <div class="card"><div class="card-h"><h3>Power Split at Stabilisation</h3></div><div class="chart-wrap" style="height:200px"><canvas id="cap2"></canvas></div><div class="mstrip"><div><span>IT load</span><b>38.0</b></div><div><span>Overhead</span><b>13.3</b></div><div><span>Total MW</span><b>51.3</b></div></div></div>
+    </div>
+    <div class="card"><div class="card-h"><h3>Capacity Schedule</h3><span class="s">leased MW, charge and capacity revenue by operations year</span></div>
+      <table><thead><tr><th>Ops Year</th><th>Leased %</th><th>Leased MW</th><th>Charge/MW (AED M)</th><th>Capacity Revenue (AED M)</th><th>Take-up</th></tr></thead><tbody id="capTbl"></tbody></table>
+    </div>
+  </div>
+
+  <!-- CAPEX -->
+  <div class="page" id="capex">
+    <div class="bc"><a onclick="showPage('overview',document.querySelectorAll('.nav-i')[0])">Overview</a> › Capex &amp; Cost Control</div>
+    <div class="g4">
+      <div class="kpi"><div class="kpi-l">Budget</div><div class="kpi-v">AED 1,248M</div><span class="pill neu">approved</span></div>
+      <div class="kpi"><div class="kpi-l">EAC</div><div class="kpi-v">AED 1,217M</div><span class="pill pos">▲ 31M under</span></div>
+      <div class="kpi"><div class="kpi-l">Actual to Date</div><div class="kpi-v">AED 855M</div><span class="pill neu">70% complete</span></div>
+      <div class="kpi"><div class="kpi-l">Cost to Complete</div><div class="kpi-v">AED 362M</div><span class="pill warn">forecast</span></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="card-h"><h3>Budget vs EAC by Package</h3><span class="s">AED M</span></div><div class="legend"><div class="lg"><span class="dot" style="background:var(--t3)"></span>Budget</div><div class="lg"><span class="dot" style="background:var(--blue)"></span>EAC</div></div><div class="chart-wrap tall"><canvas id="cx1"></canvas></div></div>
+      <div class="card"><div class="card-h"><h3>Cost-to-Complete Build-up</h3><span class="s">EAC = actual + CTC</span></div>
+        <div class="wf"><div class="wl">Actual to date</div><div class="wt"><div class="wfill" style="width:70%;background:var(--blue)"><span>855</span></div></div><div class="wv">855</div></div>
+        <div class="wf"><div class="wl">Cost to complete</div><div class="wt"><div class="wfill" style="width:30%;background:var(--orange)"><span>362</span></div></div><div class="wv">362</div></div>
+        <div class="wf"><div class="wl">EAC</div><div class="wt"><div class="wfill" style="width:97.5%;background:var(--t1)"><span>1,217</span></div></div><div class="wv">1,217</div></div>
+        <div class="wf"><div class="wl">Budget</div><div class="wt"><div class="wfill" style="width:100%;background:var(--green)"><span>1,248</span></div></div><div class="wv">1,248</div></div>
+        <div class="insight green" style="margin-top:14px"><b>Net favourable variance AED 31M</b><p>Power infrastructure overrun of 15M is more than offset by AED 38M of contingency held uncommitted.</p></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-h"><h3>Cost Control Register</h3><span class="s">budget, committed, actual, CTC, EAC and variance by package</span></div>
+      <table><thead><tr><th>Package</th><th>Budget</th><th>Committed</th><th>Actual</th><th>CTC</th><th>EAC</th><th>Variance</th><th>% Complete</th></tr></thead><tbody id="cxTbl"></tbody></table>
+    </div>
+  </div>
+
+  <!-- RETURNS -->
+  <div class="page" id="returns">
+    <div class="bc"><a onclick="showPage('overview',document.querySelectorAll('.nav-i')[0])">Overview</a> › Feasibility &amp; Returns</div>
+    <div class="g4">
+      <div class="kpi"><div class="kpi-l">Unlevered IRR</div><div class="kpi-v">22.1%</div><span class="pill pos">▲ 11.1pp vs WACC</span></div>
+      <div class="kpi"><div class="kpi-l">NPV @ 11%</div><div class="kpi-v">AED 1,332M</div><span class="pill pos">positive</span></div>
+      <div class="kpi"><div class="kpi-l">Peak Funding</div><div class="kpi-v">AED 1,217M</div><span class="pill neu">end of build</span></div>
+      <div class="kpi"><div class="kpi-l">Stab. EBITDA Margin</div><div class="kpi-v">61.2%</div><span class="pill pos">asset-heavy</span></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="card-h"><h3>Cumulative Cash Flow</h3><span class="s">AED M, undiscounted</span></div><div class="chart-wrap tall"><canvas id="rt1"></canvas></div></div>
+      <div class="card"><div class="card-h"><h3>NPV Sensitivity to Discount Rate</h3><span class="s">AED M</span></div><div class="chart-wrap tall"><canvas id="rt2"></canvas></div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="card-h"><h3>NPV Sensitivity to Capacity Charge / MW</h3><span class="s">year 1 charge, AED M</span></div><div class="chart-wrap"><canvas id="rt3"></canvas></div></div>
+      <div class="card"><div class="card-h"><h3>Returns Summary</h3></div>
+        <table><tbody>
+          <tr><td>Total project capex (EAC)</td><td><b>AED 1,217M</b></td></tr>
+          <tr><td>Project NPV at 11% WACC</td><td><b>AED 1,332M</b></td></tr>
+          <tr><td>Unlevered project IRR</td><td><b>22.1%</b></td></tr>
+          <tr><td>Simple payback (incl. build)</td><td><b>7 years</b></td></tr>
+          <tr><td>Peak funding requirement</td><td><b>AED 1,217M</b></td></tr>
+          <tr><td>Stabilised EBITDA margin</td><td><b>61.2%</b></td></tr>
+        </tbody></table>
+        <div class="insight blue" style="margin-top:12px"><b>Charge sensitivity is exact, not approximate</b><p>NPV is adjusted by the change in capacity charge times the PV of leased MW net of O&amp;M and tax. Power is pass-through and margin neutral.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PNL -->
+  <div class="page" id="pnl">
+    <div class="bc"><a onclick="showPage('overview',document.querySelectorAll('.nav-i')[0])">Overview</a> › P&amp;L Analysis</div>
+    <div class="g4">
+      <div class="kpi"><div class="kpi-l">Stab. Revenue</div><div class="kpi-v">AED 611M</div><span class="pill pos">▲ year 10</span></div>
+      <div class="kpi"><div class="kpi-l">Stab. EBITDA</div><div class="kpi-v">AED 374M</div><span class="pill pos">61.2% margin</span></div>
+      <div class="kpi"><div class="kpi-l">Capacity Revenue</div><div class="kpi-v">AED 476M</div><span class="pill neu">78% of total</span></div>
+      <div class="kpi"><div class="kpi-l">Power Pass-through</div><div class="kpi-v">AED 135M</div><span class="pill neu">margin neutral</span></div>
+    </div>
+    <div class="g31">
+      <div class="card"><div class="card-h"><h3>Revenue and EBITDA Ramp</h3><span class="s">AED M by operations year</span></div><div class="legend"><div class="lg"><span class="dot" style="background:var(--blue)"></span>Total revenue</div><div class="lg"><span class="dot" style="background:var(--teal)"></span>EBITDA</div></div><div class="chart-wrap tall"><canvas id="pl1"></canvas></div></div>
+      <div class="card"><div class="card-h"><h3>Stabilised Cost Stack</h3></div><div class="chart-wrap" style="height:200px"><canvas id="pl2"></canvas></div></div>
+    </div>
+    <div class="card"><div class="card-h"><h3>Stabilised P&amp;L (Operations Year 10)</h3><span class="s">AED M</span></div>
+      <table><tbody>
+        <tr><td>Capacity revenue</td><td>476.2</td></tr>
+        <tr><td>Power recovered (pass-through)</td><td>134.6</td></tr>
+        <tr><td><b>Total revenue</b></td><td><b>610.8</b></td></tr>
+        <tr><td>Power and cooling cost</td><td>(134.6)</td></tr>
+        <tr><td>O&amp;M and facility opex</td><td>(76.2)</td></tr>
+        <tr><td>Staff and admin</td><td>(18.3)</td></tr>
+        <tr><td>Ground lease</td><td>(7.8)</td></tr>
+        <tr><td><b>EBITDA</b></td><td><b>373.7</b></td></tr>
+        <tr><td>Depreciation</td><td>(64.3)</td></tr>
+        <tr><td><b>EBIT</b></td><td><b>309.4</b></td></tr>
+        <tr><td>Tax (UAE CT 9%)</td><td>(27.8)</td></tr>
+        <tr><td><b>NOPAT</b></td><td><b>281.6</b></td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- CASH -->
+  <div class="page" id="cash">
+    <div class="bc"><a onclick="showPage('overview',document.querySelectorAll('.nav-i')[0])">Overview</a> › Cash Flow</div>
+    <div class="g4">
+      <div class="kpi"><div class="kpi-l">Build Outflow</div><div class="kpi-v">AED 1,217M</div><span class="pill neg">years 0 to 1</span></div>
+      <div class="kpi"><div class="kpi-l">Year 1 Ops FCF</div><div class="kpi-v">AED 68M</div><span class="pill pos">first ops year</span></div>
+      <div class="kpi"><div class="kpi-l">Stab. Ops FCF</div><div class="kpi-v">AED 290M</div><span class="pill pos">pre-terminal</span></div>
+      <div class="kpi"><div class="kpi-l">Discount Rate</div><div class="kpi-v">11.0%</div><span class="pill neu">WACC</span></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="card-h"><h3>Annual Free Cash Flow</h3><span class="s">AED M</span></div><div class="chart-wrap tall"><canvas id="cf1"></canvas></div></div>
+      <div class="card"><div class="card-h"><h3>Capex Phasing (Build)</h3><span class="s">AED M, year 0 to 1</span></div><div class="chart-wrap tall"><canvas id="cf2"></canvas></div></div>
+    </div>
+    <div class="insight orange"><b>Funding profile</b><p>The full AED 1,217M is deployed before any revenue. Peak funding equals total capex at the end of build, recovered over the operating ramp.</p></div>
+  </div>
+
+  <!-- CAPITAL RETURNS -->
+  <div class="page" id="returnscap">
+    <div class="bc"><a onclick="showPage('overview',document.querySelectorAll('.nav-i')[0])">Overview</a> › Capital Returns</div>
+    <div class="g4">
+      <div class="kpi"><div class="kpi-l">ROCE (stabilised)</div><div class="kpi-v">23.8%</div><span class="pill pos">▲ value creating</span></div>
+      <div class="kpi"><div class="kpi-l">RONA</div><div class="kpi-v">25.1%</div><span class="pill pos">▲</span></div>
+      <div class="kpi"><div class="kpi-l">NOPAT / Capex</div><div class="kpi-v">23.1%</div><span class="pill pos">cash return</span></div>
+      <div class="kpi"><div class="kpi-l">EBITDA / Capex</div><div class="kpi-v">30.7%</div><span class="pill neu">yield</span></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="card-h"><h3>ROCE Build-up Over Ramp</h3><span class="s">%</span></div><div class="chart-wrap tall"><canvas id="cr1"></canvas></div></div>
+      <div class="card"><div class="card-h"><h3>DuPont Decomposition (Stabilised)</h3></div>
+        <div class="pr"><div class="pl">NOPAT margin</div><div class="pt"><div class="pf" style="width:46%;background:var(--blue)"></div></div><div class="pv">46.1%</div></div>
+        <div class="pr"><div class="pl">Asset turnover</div><div class="pt"><div class="pf" style="width:50%;background:var(--teal)"></div></div><div class="pv">0.50x</div></div>
+        <div class="pr"><div class="pl">ROCE</div><div class="pt"><div class="pf" style="width:48%;background:var(--green)"></div></div><div class="pv">23.8%</div></div>
+        <div class="insight teal" style="margin-top:14px"><b>Asset-heavy, margin-led returns</b><p>Returns are driven by high NOPAT margin rather than asset turnover, typical of capital-intensive infrastructure. ROCE clears the 11% WACC by a wide margin once stabilised.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IFRS -->
+  <div class="page" id="ifrs">
+    <div class="bc"><a onclick="showPage('overview',document.querySelectorAll('.nav-i')[0])">Overview</a> › IFRS Treatment</div>
+    <div class="g2">
+      <div class="insight blue"><b>IAS 23 Borrowing Costs</b><p>Interest on project finance during the build is capitalised into the qualifying asset until the facility is ready for use, then expensed. Capitalisation ceases at practical completion of each phase.</p></div>
+      <div class="insight teal"><b>IFRS 16 Leases</b><p>The ground lease is recognised as a right-of-use asset and lease liability, not as straight-line rent. This moves cost from opex into depreciation and interest.</p></div>
+      <div class="insight orange"><b>IFRS 15 Revenue</b><p>Wholesale capacity contracts: assess whether the colocation arrangement contains a lease (IFRS 16 for the tenant) or is a service. Power recharges are evaluated as principal vs agent.</p></div>
+      <div class="insight green"><b>IAS 36 Impairment</b><p>The facility is a cash generating unit. Recoverable amount is tested using value-in-use on the discounted operating cash flows if lease-up underperforms.</p></div>
+    </div>
+    <div class="card"><div class="card-h"><h3>Capitalised Borrowing Cost Schedule (IAS 23)</h3><span class="s">illustrative, AED M</span></div>
+      <table><thead><tr><th>Build Period</th><th>Qualifying Asset Spend</th><th>Avg Debt Drawn</th><th>Cap. Rate</th><th>Borrowing Cost Capitalised</th></tr></thead><tbody>
+        <tr><td>Build year 1</td><td>669.4</td><td>400.0</td><td>6.5%</td><td>26.0</td></tr>
+        <tr><td>Build year 2</td><td>547.6</td><td>820.0</td><td>6.5%</td><td>53.3</td></tr>
+        <tr><td><b>Total capitalised</b></td><td><b>1,217.0</b></td><td></td><td></td><td><b>79.3</b></td></tr>
+      </tbody></table>
+      <div class="insight blue" style="margin-top:14px"><b>Effect on the model</b><p>Capitalised interest increases the depreciable asset base and shifts cost from the early P&amp;L into depreciation over the asset life, improving reported EBITDA during ramp.</p></div>
+    </div>
+    <p class="note">Figures are illustrative for a portfolio demonstration. No company data is used.</p>
+  </div>
+
+  </div>
+</main>
+</div>
+<script>
+const ACCENT='#32ADE6', BLUE='#0071E3', TEAL='#32ADE6', GREEN='#30D158', RED='#FF3B30', ORANGE='#FF9F0A', T3='#AEAEB2', GRID='#F2F2F7';
+Chart.defaults.color=T3; Chart.defaults.borderColor=GRID; Chart.defaults.font.family="'Figtree', sans-serif"; Chart.defaults.font.size=11;
+const opsYears=['Y1','Y2','Y3','Y4','Y5','Y6','Y7','Y8','Y9','Y10'];
+const leasePct=[30,55,75,88,92,95,95,95,95,95];
+const ITLOAD=40;
+const leasedMW=leasePct.map(p=>+(ITLOAD*p/100).toFixed(1));
+const charge=leasePct.map((_,i)=>+(9.6*Math.pow(1.03,i)).toFixed(2));
+const capRev=leasedMW.map((mw,i)=>+(mw*charge[i]).toFixed(1));
+const powCost=leasedMW.map(mw=>+(mw*8.76*1.35*0.30).toFixed(1));
+const totRev=capRev.map((c,i)=>+(c+powCost[i]).toFixed(1));
+const ebitda=totRev.map((r,i)=>+(r-powCost[i]-0.16*capRev[i]-14*Math.pow(1.03,i)-6*Math.pow(1.03,i)).toFixed(1));
+// full timeline incl build (Year0,1 build; then ops)
+const fcfBuild=[-669.4,-547.6];
+const dep=64.3, tax=0.09;
+const opsFCF=ebitda.map((e,i)=>+( (e-dep) - Math.max(e-dep,0)*tax + dep ).toFixed(1)); // NOPAT+dep
+const allYears=['Y0','Y1',...opsYears];
+let fcfAll=[...fcfBuild,...opsFCF];
+// terminal value in last year
+const tv=+ (opsFCF[9]*1.02/(0.11-0.02)).toFixed(1);
+let fcfAllTV=fcfAll.slice(); fcfAllTV[11]=+(fcfAllTV[11]+tv).toFixed(1);
+let cum=[],run=0; fcfAll.forEach(v=>{run+=v;cum.push(+run.toFixed(1))});
+
+const built={};
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-i').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const t={overview:['Overview','Wholesale data center build, 40 MW IT load'],capacity:['Capacity & Utilisation','Lease-up ramp, utilisation and PUE'],capex:['Capex & Cost Control','Budget, committed, EAC and variance'],returns:['Feasibility & Returns','IRR, NPV and sensitivity'],pnl:['P&L Analysis','Revenue, EBITDA and cost stack'],cash:['Cash Flow','Free cash flow and capex phasing'],returnscap:['Capital Returns','ROCE, RONA and DuPont'],ifrs:['IFRS Treatment','IAS 23, IFRS 16 and 15']};
+  document.getElementById('pt').textContent=t[id][0]; document.getElementById('ps').textContent=t[id][1];
+  buildCharts(id);
+}
+const co={plugins:{legend:{display:false}},maintainAspectRatio:false,responsive:true};
+const ax={x:{grid:{display:false}},y:{grid:{color:GRID},beginAtZero:true}};
+function bar(b){return {borderRadius:4,borderSkipped:false,...b}}
+function buildCharts(id){
+ if(built[id])return; built[id]=true;
+ if(id==='overview'){
+   new Chart(ov1,{type:'bar',data:{labels:allYears,datasets:[
+     {label:'Capex',data:fcfAll.map((v,i)=>i<2?v:0),backgroundColor:RED,...bar({})},
+     {label:'FCF',data:fcfAll.map((v,i)=>i<2?0:v),backgroundColor:TEAL,...bar({})}]},options:{...co,scales:ax}});
+   new Chart(ov2,{type:'bar',data:{labels:opsYears,datasets:[
+     {label:'Leased',data:leasedMW,backgroundColor:BLUE,...bar({})},
+     {label:'Available',data:leasedMW.map(m=>+(ITLOAD-m).toFixed(1)),backgroundColor:'#E5E5EA',...bar({})}]},options:{...co,scales:{x:{grid:{display:false},stacked:true},y:{grid:{color:GRID},stacked:true}}}});
+ }
+ if(id==='capacity'){
+   new Chart(cap1,{data:{labels:opsYears,datasets:[
+     {type:'bar',label:'Leased MW',data:leasedMW,backgroundColor:BLUE,...bar({}),yAxisID:'y'},
+     {type:'line',label:'Utilisation %',data:leasePct,borderColor:TEAL,backgroundColor:TEAL,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,yAxisID:'y1'}]},
+     options:{...co,scales:{x:{grid:{display:false}},y:{grid:{color:GRID},position:'left',beginAtZero:true},y1:{grid:{display:false},position:'right',beginAtZero:true,max:100}}}});
+   new Chart(cap2,{type:'doughnut',data:{labels:['IT load','Cooling & power overhead'],datasets:[{data:[38,13.3],backgroundColor:[BLUE,TEAL],borderWidth:3,borderColor:'#fff'}]},options:{...co,cutout:'72%'}});
+   const tb=document.getElementById('capTbl');
+   tb.innerHTML=opsYears.map((y,i)=>`<tr><td>${y}</td><td>${leasePct[i]}%</td><td>${leasedMW[i]}</td><td>${charge[i]}</td><td>${capRev[i]}</td><td><span class="tp ${leasePct[i]>=90?'pos':leasePct[i]>=60?'warn':'neg'}" style="background:${leasePct[i]>=90?'var(--green-s)':leasePct[i]>=60?'var(--orange-s)':'var(--red-s)'};color:${leasePct[i]>=90?'#1A9E42':leasePct[i]>=60?'#C07500':'#CC2F26'}">${leasePct[i]>=90?'Stabilised':leasePct[i]>=60?'Ramping':'Early'}</span></td></tr>`).join('');
+ }
+ if(id==='capex'){
+   const pkg=['Land','Civil & shell','Power infra','Cooling','IT fit-out','Prof fees','Contingency'];
+   const bud=[60,360,330,220,120,70,88], eac=[60,358,345,212,125,67,50];
+   new Chart(cx1,{type:'bar',data:{labels:pkg,datasets:[
+     {label:'Budget',data:bud,backgroundColor:'#E5E5EA',...bar({})},
+     {label:'EAC',data:eac,backgroundColor:BLUE,...bar({})}]},options:{...co,indexAxis:'y',scales:{x:{grid:{color:GRID},beginAtZero:true},y:{grid:{display:false}}}}});
+   const com=[60,355,340,210,70,65,0],act=[60,300,250,150,40,55,0],ctc=[0,58,95,62,85,12,50];
+   const vr=bud.map((b,i)=>+(b-eac[i]).toFixed(0)), pc=act.map((a,i)=>Math.round(a/eac[i]*100));
+   document.getElementById('cxTbl').innerHTML=pkg.map((p,i)=>{const v=vr[i];const cls=v>=0?'pos':'neg';const bg=v>=0?'var(--green-s)':'var(--red-s)';const fg=v>=0?'#1A9E42':'#CC2F26';return `<tr><td>${p}</td><td>${bud[i]}</td><td>${com[i]}</td><td>${act[i]}</td><td>${ctc[i]}</td><td><b>${eac[i]}</b></td><td><span class="tp" style="background:${bg};color:${fg}">${v>=0?'+':''}${v}</span></td><td>${pc[i]}%</td></tr>`}).join('')+`<tr style="font-weight:700"><td>Total</td><td>1,248</td><td>1,160</td><td>855</td><td>362</td><td>1,217</td><td><span class="tp pos" style="background:var(--green-s);color:#1A9E42">+31</span></td><td>70%</td></tr>`;
+ }
+ if(id==='returns'){
+   new Chart(rt1,{type:'line',data:{labels:allYears,datasets:[{label:'Cumulative FCF',data:cum,borderColor:BLUE,backgroundColor:'rgba(0,113,227,0.08)',fill:true,tension:0.3,pointRadius:3,pointBorderColor:'#fff',pointBorderWidth:2}]},options:{...co,scales:ax}});
+   const wacc=[9,10,11,12,13,14];
+   const npvW=wacc.map(w=>{let n=fcfAllTV[0];for(let t=1;t<fcfAllTV.length;t++)n+=fcfAllTV[t]/Math.pow(1+w/100,t);return Math.round(n)});
+   new Chart(rt2,{type:'bar',data:{labels:wacc.map(w=>w+'%'),datasets:[{data:npvW,backgroundColor:npvW.map(v=>v>0?GREEN:RED),...bar({})}]},options:{...co,scales:ax}});
+   const chgs=[7.68,8.64,9.60,10.56,11.52];
+   const baseNPV=npvW[2];
+   const pvf=leasedMW.reduce((s,mw,i)=>s+mw*(1-0.16)*(1-0.09)/Math.pow(1.11,i+2),0);
+   const npvC=chgs.map(c=>Math.round(baseNPV+(c-9.6)*pvf));
+   new Chart(rt3,{type:'bar',data:{labels:chgs.map(c=>c.toFixed(2)),datasets:[{data:npvC,backgroundColor:chgs.map(c=>c===9.6?BLUE:TEAL),...bar({})}]},options:{...co,scales:ax}});
+ }
+ if(id==='pnl'){
+   new Chart(pl1,{data:{labels:opsYears,datasets:[
+     {type:'bar',label:'Revenue',data:totRev,backgroundColor:BLUE,...bar({})},
+     {type:'line',label:'EBITDA',data:ebitda,borderColor:TEAL,backgroundColor:TEAL,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2}]},options:{...co,scales:ax}});
+   new Chart(pl2,{type:'doughnut',data:{labels:['Power','O&M','Staff','Ground lease'],datasets:[{data:[134.6,76.2,18.3,7.8],backgroundColor:[T3,ORANGE,BLUE,TEAL],borderWidth:3,borderColor:'#fff'}]},options:{...co,cutout:'70%'}});
+ }
+ if(id==='cash'){
+   new Chart(cf1,{type:'bar',data:{labels:allYears,datasets:[{data:fcfAll,backgroundColor:fcfAll.map(v=>v<0?RED:TEAL),...bar({})}]},options:{...co,scales:ax}});
+   new Chart(cf2,{type:'bar',data:{labels:['Year 0','Year 1'],datasets:[
+     {label:'Land & early',data:[669.4,0],backgroundColor:ORANGE,...bar({})},
+     {label:'Build & fit-out',data:[0,547.6],backgroundColor:BLUE,...bar({})}]},options:{...co,scales:{x:{grid:{display:false},stacked:true},y:{grid:{color:GRID},stacked:true,beginAtZero:true}}}});
+ }
+ if(id==='returnscap'){
+   const roce=leasePct.map((p,i)=>+( (ebitda[i]-dep)*(1-0.09)/1217*100 ).toFixed(1));
+   new Chart(cr1,{type:'line',data:{labels:opsYears,datasets:[{label:'ROCE',data:roce,borderColor:GREEN,backgroundColor:'rgba(48,209,88,0.10)',fill:true,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2}]},options:{...co,scales:ax}});
+ }
+}
+buildCharts('overview');
+</script>
+</body>
+</html>
